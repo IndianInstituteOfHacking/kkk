@@ -17,23 +17,23 @@ jobs:
       - name: Checkout Repository Code
         uses: actions/checkout@v4
 
-      - name: Set up Node.js Environment (Upgraded to Node 24)
+      - name: Set up Node.js Environment (Node 24)
         uses: actions/setup-node@v4
         with:
-          node-version: 24 # Node 20 ki jagah secure Node 24 use karenge aur bina package-lock ke cache remove kiya
+          node-version: 24
 
-      - name: Set up Java JDK 17 (Required for Android SDK)
+      - name: Set up Java JDK 21 (Fixed compilation error)
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
-          java-version: '17'
+          java-version: '21' # 17 ki jagah ab Java 21 use karenge jo Capacitor ko chahiye
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
       - name: Initialize Project and Web Assets Layout
         run: |
-          # Web distribution folder 'www' banana (Capacitor requirement)
+          # Web distribution folder 'www' banana
           mkdir -p www
           
           # 1. Main HTML ko 'index.html' me transform karna aur copy karna
@@ -59,21 +59,17 @@ jobs:
 
       - name: Install Project Dependencies and Capacitor
         run: |
-          # Agar package.json nahi hai to create aur initial configs setup karna
           if [ ! -f "package.json" ]; then
             npm init -y
           fi
-          # Core components install karna
           npm install @capacitor/core @capacitor/cli
           npm install @capacitor/android
 
       - name: Initialize Capacitor Bridge Android Subsystem
         run: |
-          # Capacitor local configurations generate aur platform injection setup
           if [ ! -f "capacitor.config.json" ]; then
             npx cap init RootChat com.roothub.app --web-dir=www
           fi
-          # Android setup merge and synchronise
           npx cap add android || true
           npx cap sync android
 
