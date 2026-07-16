@@ -1,0 +1,93 @@
+name: Build RootChat Android APK
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Set up Java JDK 17 (Required for Android SDK)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Initialize Project and Web Assets Layout
+        run: |
+          # Web distribution folder 'www' banana (Capacitor requirement)
+          mkdir -p www
+          
+          # 1. Main HTML ko 'index.html' me transform karna aur copy karna
+          if [ -f "roothub (1).html" ]; then
+            cp "roothub (1).html" www/index.html
+          elif [ -f "roothub.html" ]; then
+            cp "roothub.html" www/index.html
+          elif [ -f "index.html" ]; then
+            cp index.html www/index.html
+          else
+            echo "Error: Main HTML file nahi mili!" && exit 1
+          fi
+          
+          # 2. Saari individual custom script JS files ko copy karna
+          for file in a.js s.js m.js pop.js e.js n.js; do
+            if [ -f "$file" ]; then
+              cp "$file" www/
+              echo "$file successfully added to assets deployment package."
+            else
+              # Warning throw karna agar koi dependency miss ho
+              echo "Warning: Optional script $file is missing from root container, continuing package assembly."
+            fi
+          done
+
+      - name: Install Project Dependencies and Capacitor
+        run: |
+          # Agar package.json nahi hai to create aur initial configs setup karna
+          if [ ! -f "package.json" ]; then
+            npm init -y
+          fi
+          # Core components install karna
+          npm install @capacitor/core @capacitor/cli
+          npm install @capacitor/android
+
+      - name: Initialize Capacitor Bridge Android Subsystem
+        run: |
+          # Capacitor local configurations generate aur platform injection setup
+          if [ ! -f "capacitor.config.json" ]; then
+            npx cap init RootChat com.roothub.app --web-dir=www
+          fi
+          # Android setup merge and synchronise
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Compile and Build Android APK via Gradle Wrapper
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload and Deploy Final Build Output Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RootChat-Android-Debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
