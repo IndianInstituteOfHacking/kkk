@@ -17,11 +17,10 @@ jobs:
       - name: Checkout Repository Code
         uses: actions/checkout@v4
 
-      - name: Set up Node.js Environment
+      - name: Set up Node.js Environment (Upgraded to Node 24)
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
+          node-version: 24 # Node 20 ki jagah secure Node 24 use karenge aur bina package-lock ke cache remove kiya
 
       - name: Set up Java JDK 17 (Required for Android SDK)
         uses: actions/setup-java@v4
@@ -54,7 +53,6 @@ jobs:
               cp "$file" www/
               echo "$file successfully added to assets deployment package."
             else
-              # Warning throw karna agar koi dependency miss ho
               echo "Warning: Optional script $file is missing from root container, continuing package assembly."
             fi
           done
